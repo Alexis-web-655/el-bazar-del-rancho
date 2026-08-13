@@ -1,0 +1,132 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+@import 'alertifyjs/build/css/alertify.min.css';
+@import 'alertifyjs/build/css/themes/default.min.css';
+
+:root {
+    /* Neutros */
+    --blanco: #ffffff;
+    --gris-claro: #f4f4f4;
+    --gris-medio: #dddddd;
+    --gris-texto: #5d6d7e;
+
+    /* Azul petróleo */
+    --azul-petroleo-claro: #5d6d7e;
+    --azul-petroleo: #2c3e50;
+    --azul-petroleo-oscuro: #1a252f;
+
+    /* Azul */
+    --azul-claro: #85c1e9;
+    --azul: #3498db;
+    --azul-oscuro: #217dbb;
+
+    /* Morado */
+    --morado-claro: #c39bd3;
+    --morado: #9b59b6;
+    --morado-oscuro: #7d3c98;
+
+    /* Verde */
+    --verde-claro: #7dcea0;
+    --verde: #27ae60;
+    --verde-oscuro: #1e8449;
+
+    /* Rojo */
+    --rojo-claro: #f1948a;
+    --rojo: #e74c3c;
+    --rojo-oscuro: #c0392b;
+
+    /* Naranja */
+    --naranja-claro: #f8c471;
+    --naranja: #f39c12;
+    --naranja-oscuro: #d68910;
+
+    /* Turquesa */
+    --turquesa-claro: #76d7c4;
+    --turquesa: #1abc9c;
+    --turquesa-oscuro: #148f77;
+
+    /* Amarillo */
+    --amarillo-claro: #f9e79f;
+    --amarillo: #f1c40f;
+    --amarillo-oscuro: #b7950b;
+
+    /* Rosa */
+    --rosa-claro: #f5b7b1;
+    --rosa: #e84393;
+    --rosa-oscuro: #b83280;
+
+    /* Celeste */
+    --celeste-claro: #aed6f1;
+    --celeste: #5dade2;
+    --celeste-oscuro: #2e86c1;
+
+    /* Café */
+    --cafe-claro: #d7b899;
+    --cafe: #a97142;
+    --cafe-oscuro: #795033;
+
+    /* Fondos suaves */
+    --fondo-azul-suave: #f4f9fc;
+    --fondo-verde-suave: #f3faf6;
+    --fondo-rojo-suave: #fdf4f3;
+    --fondo-morado-suave: #faf6fc;
+    --fondo-naranja-suave: #fef8ef;
+
+    /* Identidad principal */
+    --color-principal: var(--turquesa);
+    --color-principal-oscuro: var(--turquesa-oscuro);
+    --color-texto: var(--azul-petroleo);
+    --color-fondo: var(--fondo-azul-suave);
+
+    font-family: 'Instrument Sans', sans-serif;
+    color: var(--color-texto);
+    background-color: var(--color-fondo);
+    color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    color: var(--color-texto);
+    background-color: var(--color-fondo);
+    font-family: 'Instrument Sans', sans-serif;
+    line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+#app {
+    min-height: 100vh;
+}
+
+:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--turquesa) 60%, transparent);
+    outline-offset: 3px;
+}
