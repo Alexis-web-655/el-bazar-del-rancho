@@ -26,21 +26,23 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE order_addresses
             ADD CONSTRAINT order_addresses_phone_format_check
             CHECK (phone ~ '^[0-9]{10}$')
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE order_addresses
             ADD CONSTRAINT order_addresses_postal_code_format_check
             CHECK (postal_code ~ '^[0-9]{5}$')
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE order_addresses
             ADD CONSTRAINT order_addresses_country_check
             CHECK (country = 'Mexico')
         SQL);
+        }
     }
 
     public function down(): void

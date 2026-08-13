@@ -24,15 +24,17 @@ return new class extends Migration
             $table->index(['seller_id', 'created_at']);
         });
 
-        DB::statement(<<<'SQL'
-            ALTER TABLE order_items
-            ADD CONSTRAINT order_items_values_check
-            CHECK (
-                unit_price >= 0
-                AND quantity > 0
-                AND subtotal = unit_price * quantity
-            )
-        SQL);
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
+                ALTER TABLE order_items
+                ADD CONSTRAINT order_items_values_check
+                CHECK (
+                    unit_price >= 0
+                    AND quantity > 0
+                    AND subtotal = unit_price * quantity
+                )
+            SQL);
+        }
     }
 
     public function down(): void

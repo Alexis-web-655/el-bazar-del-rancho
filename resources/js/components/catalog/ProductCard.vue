@@ -13,7 +13,7 @@ const { formatCurrency } = useCurrency();
     <article class="product-card d-flex flex-column h-100">
         <Link :href="`/productos/${product.slug}`" class="product-card__image d-block position-relative">
             <ProductImage :src="product.imageUrl" :alt="product.name" />
-            <span v-if="product.featured" class="product-card__featured position-absolute px-2 py-1 fw-bold text-uppercase">
+            <span v-if="product.popular" class="product-card__featured position-absolute px-2 py-1 fw-bold text-uppercase">
                 Destacado
             </span>
         </Link>

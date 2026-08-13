@@ -1,105 +1,71 @@
 <script setup lang="ts">
 import BaseField from '@/components/forms/BaseField.vue';
 import { useNotifier } from '@/composables/useNotifier';
-import { categories } from '@/data/marketplace';
-import { reactive } from 'vue';
+import type { Category, Product } from '@/types/marketplace';
+import { router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
-const form = reactive({
-    name: '',
-    category: '',
-    description: '',
-    price: '',
-    stock: '',
-    status: 'draft',
-    featured: false,
-    driveUrl: '',
+const props = withDefaults(defineProps<{ categories: Category[]; product?: Product | null; sellers?: Array<{ id: number; name: string }> }>(), { product: null, sellers: () => [] });
+const { warning } = useNotifier();
+const localErrors = ref<Record<string, string>>({});
+const previews = ref<string[]>([]);
+const form = useForm({
+    seller_id: (props.product?.sellerId ?? props.sellers[0]?.id) as number | undefined,
+    name: props.product?.name ?? '', category_id: props.product?.categoryId ?? '',
+    description: props.product?.description ?? '', price: props.product?.price ?? '',
+    stock: props.product?.stock ?? '', status: props.product?.status ?? 'draft', images: [] as File[],
 });
+const descriptionCount = computed(() => form.description.length);
+const limitDescription = (event: Event): void => {
+    form.description = (event.target as HTMLTextAreaElement).value.slice(0, 1500);
+};
+const fieldError = (field: string): string | undefined => localErrors.value[field] || form.errors[field as keyof typeof form.errors];
 
-const { success } = useNotifier();
+const selectImages = (event: Event): void => {
+    const files = Array.from((event.target as HTMLInputElement).files ?? []);
+    localErrors.value.images = '';
+    if (files.length > 5) localErrors.value.images = 'Puedes seleccionar un máximo de 5 imágenes.';
+    else if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) localErrors.value.images = 'Sólo se permiten imágenes JPG, PNG o WEBP.';
+    else if (files.some((file) => file.size > 5 * 1024 * 1024)) localErrors.value.images = 'Cada imagen puede pesar como máximo 5 MB.';
+    form.images = localErrors.value.images ? [] : files;
+    previews.value.forEach(URL.revokeObjectURL);
+    previews.value = form.images.map(URL.createObjectURL);
+};
+
+const validate = (): boolean => {
+    localErrors.value = {};
+    if (!form.name.trim()) localErrors.value.name = 'Ingresa el nombre del producto.';
+    else if (form.name.length > 150) localErrors.value.name = 'El nombre no puede superar 150 caracteres.';
+    if (!form.category_id) localErrors.value.category_id = 'Selecciona una categoría.';
+    if (!form.description.trim()) localErrors.value.description = 'Ingresa una descripción.';
+    else if (descriptionCount.value > 1500) localErrors.value.description = 'La descripción superó el máximo de 1500 caracteres.';
+    if (form.price === '' || Number.isNaN(Number(form.price)) || Number(form.price) < 0) localErrors.value.price = 'Ingresa un precio válido.';
+    if (form.stock === '' || !Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) localErrors.value.stock = 'Ingresa una existencia válida.';
+    if (!props.product && !form.images.length) localErrors.value.images = 'Selecciona al menos una imagen.';
+    if (Object.keys(localErrors.value).length) { warning('Revisa los campos marcados antes de guardar.'); return false; }
+    return true;
+};
 
 const submit = (): void => {
-    success('Formulario listo para guardar el producto');
+    if (!validate()) return;
+    if (props.product) {
+        form.transform((data) => ({ ...data, _method: 'put' })).post(`/vendedor/productos/${props.product.slug}`, { preserveScroll: true, forceFormData: true });
+    } else form.post('/vendedor/productos', { forceFormData: true });
 };
 </script>
 
 <template>
-    <form class="d-flex flex-column gap-4" @submit.prevent="submit">
-        <div class="row g-4">
-            <div class="col-12 col-md-8">
-                <BaseField id="product-name" label="Nombre del producto" required>
-                    <input id="product-name" v-model="form.name" class="field-control" type="text" maxlength="150" placeholder="Ej. Audífonos inalámbricos" required>
-                </BaseField>
-            </div>
-            <div class="col-12 col-md-4">
-                <BaseField id="product-category" label="Categoría" required>
-                    <select id="product-category" v-model="form.category" class="field-control" required>
-                        <option value="" disabled>Selecciona una opción</option>
-                        <option v-for="category in categories" :key="category.id" :value="category.slug">{{ category.name }}</option>
-                    </select>
-                </BaseField>
-            </div>
-        </div>
-
-        <BaseField id="product-description" label="Descripción" help="Explica las características más importantes." required>
-            <textarea id="product-description" v-model="form.description" class="field-control" rows="5" maxlength="2000" required></textarea>
-        </BaseField>
-
-        <div class="row g-4">
-            <div class="col-12 col-md-4">
-                <BaseField id="product-price" label="Precio en MXN" required>
-                    <div class="input-prefix position-relative">
-                        <span class="position-absolute top-50 start-0 translate-middle-y ms-3 fw-bold">$</span>
-                        <input id="product-price" v-model="form.price" class="field-control ps-5" type="number" min="0" step="0.01" placeholder="0.00" required>
-                    </div>
-                </BaseField>
-            </div>
-            <div class="col-12 col-md-4">
-                <BaseField id="product-stock" label="Existencia" required>
-                    <input id="product-stock" v-model="form.stock" class="field-control" type="number" min="0" step="1" placeholder="0" required>
-                </BaseField>
-            </div>
-            <div class="col-12 col-md-4">
-                <BaseField id="product-status" label="Estado" required>
-                    <select id="product-status" v-model="form.status" class="field-control" required>
-                        <option value="draft">Borrador</option>
-                        <option value="published">Publicado</option>
-                        <option value="inactive">Inactivo</option>
-                    </select>
-                </BaseField>
-            </div>
-        </div>
-
-        <BaseField id="drive-url" label="Referencia de Google Drive" help="En el video 6 conectaremos esta referencia con el archivo almacenado en Drive.">
-            <div class="drive-field d-flex align-items-center">
-                <i class="bi bi-google ms-3" aria-hidden="true"></i>
-                <input id="drive-url" v-model="form.driveUrl" class="field-control border-0" type="url" placeholder="https://drive.google.com/...">
-            </div>
-        </BaseField>
-
-        <label class="featured-option d-flex align-items-center gap-3 p-3">
-            <input v-model="form.featured" type="checkbox">
-            <span><strong class="d-block">Mostrar como destacado</strong><small>El producto aparecerá en la sección principal.</small></span>
-        </label>
-
-        <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-3 pt-2">
-            <button type="button" class="product-form__secondary px-4 py-3 fw-bold">Cancelar</button>
-            <button type="submit" class="product-form__primary px-4 py-3 border-0 fw-bold">Guardar producto</button>
-        </div>
+    <form class="d-flex flex-column gap-4" novalidate @submit.prevent="submit">
+        <BaseField v-if="sellers.length" id="product-seller" label="Vendedor"><select id="product-seller" v-model="form.seller_id" class="field-control"><option v-for="seller in sellers" :key="seller.id" :value="seller.id">{{ seller.name }}</option></select></BaseField>
+        <div class="row g-4"><div class="col-12 col-md-8"><BaseField id="product-name" label="Nombre del producto"><input id="product-name" v-model="form.name" :class="['field-control', { 'field-control--error': fieldError('name') }]" type="text" placeholder="Ej. Audífonos inalámbricos"><small v-if="fieldError('name')" class="d-block text-danger mt-2">{{ fieldError('name') }}</small></BaseField></div>
+        <div class="col-12 col-md-4"><BaseField id="product-category" label="Categoría"><select id="product-category" v-model="form.category_id" :class="['field-control', { 'field-control--error': fieldError('category_id') }]"><option value="" disabled>Selecciona una opción</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option></select><small v-if="fieldError('category_id')" class="d-block text-danger mt-2">{{ fieldError('category_id') }}</small></BaseField></div></div>
+        <BaseField id="product-description" label="Descripción"><div class="textarea-wrap position-relative"><textarea id="product-description" :value="form.description" :class="['field-control pb-4', { 'field-control--error': fieldError('description') }]" rows="5" @input="limitDescription"></textarea><small class="counter position-absolute end-0 bottom-0 me-3 mb-2">{{ descriptionCount }}/1500</small></div><small v-if="fieldError('description')" class="d-block text-danger mt-2">{{ fieldError('description') }}</small></BaseField>
+        <div class="row g-4"><div class="col-12 col-md-4"><BaseField id="product-price" label="Precio en MXN"><input id="product-price" v-model="form.price" :class="['field-control', { 'field-control--error': fieldError('price') }]" inputmode="decimal" placeholder="0.00"><small v-if="fieldError('price')" class="d-block text-danger mt-2">{{ fieldError('price') }}</small></BaseField></div><div class="col-12 col-md-4"><BaseField id="product-stock" label="Existencia"><input id="product-stock" v-model="form.stock" :class="['field-control', { 'field-control--error': fieldError('stock') }]" inputmode="numeric" placeholder="0"><small v-if="fieldError('stock')" class="d-block text-danger mt-2">{{ fieldError('stock') }}</small></BaseField></div><div class="col-12 col-md-4"><BaseField id="product-status" label="Estado"><select id="product-status" v-model="form.status" class="field-control"><option value="draft">Borrador</option><option value="published">Publicado</option><option value="inactive">Inactivo</option></select></BaseField></div></div>
+        <BaseField id="product-images" label="Imágenes" help="De 1 a 5 archivos JPG, PNG o WEBP; máximo 5 MB por imagen."><label for="product-images" :class="['image-picker d-flex flex-column align-items-center p-4 text-center', { 'field-control--error': fieldError('images') }]"><i class="bi bi-images fs-2"></i><strong>Seleccionar imágenes</strong><span>{{ form.images.length ? `${form.images.length} archivo(s) seleccionado(s)` : 'Haz clic para elegir archivos' }}</span></label><input id="product-images" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="selectImages"><small v-if="fieldError('images')" class="d-block text-danger mt-2">{{ fieldError('images') }}</small><div v-if="previews.length" class="d-flex flex-wrap gap-2 mt-3"><img v-for="preview in previews" :key="preview" :src="preview" class="preview" alt="Vista previa"></div></BaseField>
+        <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-3 pt-2"><button type="button" class="product-form__secondary px-4 py-3 fw-bold" @click="router.visit('/vendedor/productos')">Cancelar</button><button type="submit" class="product-form__primary px-4 py-3 border-0 fw-bold" :disabled="form.processing">{{ form.processing ? 'Guardando...' : 'Guardar producto' }}</button></div>
     </form>
 </template>
 
 <style scoped>
-.drive-field { border: 1px solid var(--gris-medio); border-radius: 0.7rem; }
-.drive-field:focus-within { border-color: var(--turquesa); box-shadow: 0 0 0 0.2rem rgb(26 188 156 / 12%); }
-.drive-field i { color: var(--turquesa-oscuro); }
-.drive-field :deep(.field-control:focus) { box-shadow: none; }
-
-.featured-option { background-color: var(--fondo-verde-suave); border: 1px solid var(--gris-medio); border-radius: 0.8rem; }
-.featured-option input { width: 1.1rem; height: 1.1rem; accent-color: var(--turquesa-oscuro); }
-.featured-option small { color: var(--gris-texto); }
-
-.product-form__primary,
-.product-form__secondary { border-radius: 0.75rem; }
-.product-form__primary { color: var(--blanco); background-color: var(--turquesa-oscuro); }
-.product-form__secondary { color: var(--azul-petroleo); background-color: var(--blanco); border: 1px solid var(--gris-medio); }
+.field-control--error { border-color: var(--rojo) !important; box-shadow: 0 0 0 .15rem rgb(231 76 60 / 12%); }.counter { color: var(--gris-texto); }.image-picker { color: var(--gris-texto); background: var(--fondo-azul-suave); border: 2px dashed var(--gris-medio); border-radius: .8rem; cursor: pointer; }.image-picker:hover { border-color: var(--turquesa); }.image-picker i { color: var(--turquesa-oscuro); }.preview { width: 5rem; height: 5rem; object-fit: cover; border-radius: .6rem; }.product-form__primary,.product-form__secondary{border-radius:.75rem}.product-form__primary{color:var(--blanco);background:var(--turquesa-oscuro)}.product-form__secondary{color:var(--azul-petroleo);background:var(--blanco);border:1px solid var(--gris-medio)}
 </style>

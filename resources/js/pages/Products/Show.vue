@@ -2,20 +2,18 @@
 import ProductImage from '@/components/catalog/ProductImage.vue';
 import QuantitySelector from '@/components/catalog/QuantitySelector.vue';
 import { useCurrency } from '@/composables/useCurrency';
-import { useNotifier } from '@/composables/useNotifier';
-import { products } from '@/data/marketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import type { Product } from '@/types/marketplace';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import type { SharedPageProps } from '@/types/marketplace';
 
-const props = defineProps<{ slug: string }>();
-const product = computed(() => products.find((item) => item.slug === props.slug) ?? products[0]);
-const quantity = ref(1);
+const props = defineProps<{ product: Product }>();
+const form = useForm({ quantity: 1 });
 const { formatCurrency } = useCurrency();
-const { success } = useNotifier();
+const page = usePage<SharedPageProps>();
 
 const addToCart = (): void => {
-    success(`${quantity.value} producto(s) agregado(s) al carrito`);
+    form.post(`/carrito/productos/${props.product.slug}`, { preserveScroll: true });
 };
 </script>
 
@@ -60,12 +58,18 @@ const addToCart = (): void => {
                             </div>
                         </div>
 
-                        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
-                            <QuantitySelector v-model="quantity" :max="product.stock" />
-                            <button type="button" class="product-detail__button flex-grow-1 px-4 py-3 border-0 fw-bold" @click="addToCart">
+                        <div v-if="page.props.auth.user?.role === 'buyer'" class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+                            <QuantitySelector v-model="form.quantity" :max="product.stock" />
+                            <button type="button" class="product-detail__button flex-grow-1 px-4 py-3 border-0 fw-bold" :disabled="form.processing" @click="addToCart">
                                 <i class="bi bi-bag-plus me-2" aria-hidden="true"></i>Agregar al carrito
                             </button>
                         </div>
+                        <small v-if="form.errors.quantity" class="d-block text-danger mt-2">{{ form.errors.quantity }}</small>
+                        <div v-if="page.props.auth.user && page.props.auth.user.role !== 'buyer'" class="readonly-notice d-flex gap-3 p-3 mt-3">
+                            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                            <div class="text-capitalize"><strong class="d-block">No cuentas con permisos de Compra</strong><span>Solo puedes consultar la información de este producto.</span></div>
+                        </div>
+                        <Link v-if="!page.props.auth.user" href="/acceder" class="product-detail__button d-block px-4 py-3 text-center fw-bold">Inicia sesión para comprar</Link>
                     </div>
                 </div>
             </div>
@@ -123,4 +127,5 @@ const addToCart = (): void => {
 }
 
 .product-detail__button:hover { background-color: var(--azul-petroleo); }
+.readonly-notice { color: var(--rojo-oscuro); background: var(--fondo-rojo-suave); border: 1px solid var(--rojo-claro); border-radius: .8rem; }
 </style>

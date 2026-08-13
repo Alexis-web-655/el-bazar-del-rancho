@@ -35,9 +35,33 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user()?->loadMissing('role');
+
         return [
             ...parent::share($request),
-            //
+            'auth' => [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role?->name,
+                ] : null,
+                'cartCount' => fn (): int => $user?->cart?->items()->sum('quantity') ?? 0,
+                'notifications' => fn (): array => $user && in_array($user->role?->name, ['buyer', 'seller'], true)
+                    ? $user->unreadNotifications()->latest()->limit(5)->get()->map(fn ($notification) => [
+                        'id' => $notification->id,
+                        'title' => $notification->data['title'] ?? 'Notificación',
+                        'message' => $notification->data['message'] ?? '',
+                        'url' => route('notifications.show', $notification),
+                        'createdAt' => $notification->created_at->diffForHumans(),
+                    ])->all()
+                    : [],
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'warning' => fn () => $request->session()->get('warning'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ];
     }
 }

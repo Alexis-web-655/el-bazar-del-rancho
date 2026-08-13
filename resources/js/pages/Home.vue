@@ -2,11 +2,16 @@
 import CategoryCard from '@/components/catalog/CategoryCard.vue';
 import ProductCard from '@/components/catalog/ProductCard.vue';
 import SectionHeading from '@/components/ui/SectionHeading.vue';
-import { categories, products } from '@/data/marketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import type { Category, Product } from '@/types/marketplace';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import type { SharedPageProps } from '@/types/marketplace';
+const page = usePage<SharedPageProps>();
 
-const featuredProducts = products.filter((product) => product.featured);
+defineProps<{
+    categories: Category[];
+    featuredProducts: Product[];
+}>();
 </script>
 
 <template>
@@ -26,7 +31,7 @@ const featuredProducts = products.filter((product) => product.featured);
                                 <Link href="/productos" class="hero__primary px-4 py-3 text-center fw-bold">
                                     Explorar productos <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
                                 </Link>
-                                <Link href="/vendedor/productos/crear" class="hero__secondary px-4 py-3 text-center fw-bold">Quiero vender</Link>
+                                <Link v-if="!page.props.auth.user || page.props.auth.user.role === 'seller'" href="/vendedor/productos/crear" class="hero__secondary px-4 py-3 text-center fw-bold">Quiero vender</Link>
                             </div>
                         </div>
                         <div class="col-12 col-lg-5">
@@ -64,8 +69,8 @@ const featuredProducts = products.filter((product) => product.featured);
         <section class="featured py-5">
             <div class="container py-lg-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-                    <SectionHeading eyebrow="Selección del bazar" title="Productos destacados" description="Una muestra de los artículos disponibles actualmente en la plataforma." />
-                    <Link href="/productos?destacados=1" class="home-link fw-bold text-nowrap">Ver todos <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></Link>
+                    <SectionHeading eyebrow="Preferidos de la comunidad" title="Productos populares" description="Se ordenan automáticamente según sus compras y visitas." />
+                    <Link href="/productos" class="home-link fw-bold text-nowrap">Ver catálogo <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></Link>
                 </div>
                 <div class="row g-4">
                     <div v-for="product in featuredProducts" :key="product.id" class="col-12 col-md-6 col-xl-3">

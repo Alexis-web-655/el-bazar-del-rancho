@@ -19,11 +19,13 @@ return new class extends Migration
             $table->unique(['cart_id', 'product_id']);
         });
 
-        DB::statement(<<<'SQL'
-            ALTER TABLE cart_items
-            ADD CONSTRAINT cart_items_quantity_check
-            CHECK (quantity > 0)
-        SQL);
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
+                ALTER TABLE cart_items
+                ADD CONSTRAINT cart_items_quantity_check
+                CHECK (quantity > 0)
+            SQL);
+        }
     }
 
     public function down(): void

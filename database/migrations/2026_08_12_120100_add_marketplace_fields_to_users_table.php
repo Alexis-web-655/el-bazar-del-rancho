@@ -18,16 +18,20 @@ return new class extends Migration
             $table->index(['role_id', 'is_active']);
         });
 
-        DB::statement(<<<'SQL'
-            ALTER TABLE users
-            ADD CONSTRAINT users_phone_format_check
-            CHECK (phone IS NULL OR phone ~ '^[0-9]{10}$')
-        SQL);
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
+                ALTER TABLE users
+                ADD CONSTRAINT users_phone_format_check
+                CHECK (phone IS NULL OR phone ~ '^[0-9]{10}$')
+            SQL);
+        }
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_phone_format_check');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_phone_format_check');
+        }
 
         Schema::table('users', function (Blueprint $table) {
             $table->dropIndex(['role_id', 'is_active']);

@@ -30,21 +30,23 @@ return new class extends Migration
             $table->index('price');
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE products
             ADD CONSTRAINT products_price_check
             CHECK (price >= 0)
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE products
             ADD CONSTRAINT products_stock_check
             CHECK (stock >= 0)
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE products
             ADD CONSTRAINT products_status_check
             CHECK (status IN ('draft', 'published', 'inactive'))
         SQL);
+        }
     }
 
     public function down(): void

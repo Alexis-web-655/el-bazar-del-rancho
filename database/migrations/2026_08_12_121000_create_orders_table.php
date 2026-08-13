@@ -26,12 +26,13 @@ return new class extends Migration
             $table->index(['status', 'placed_at']);
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE orders
             ADD CONSTRAINT orders_status_check
             CHECK (status IN ('pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'))
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE orders
             ADD CONSTRAINT orders_amounts_check
             CHECK (
@@ -40,11 +41,12 @@ return new class extends Migration
                 AND total = subtotal + shipping_cost
             )
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE orders
             ADD CONSTRAINT orders_currency_check
             CHECK (currency = 'MXN')
         SQL);
+        }
     }
 
     public function down(): void

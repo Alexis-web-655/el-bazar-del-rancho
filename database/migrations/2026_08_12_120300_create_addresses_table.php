@@ -31,26 +31,28 @@ return new class extends Migration
             $table->index(['state_id', 'municipality']);
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE addresses
             ADD CONSTRAINT addresses_phone_format_check
             CHECK (phone ~ '^[0-9]{10}$')
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE addresses
             ADD CONSTRAINT addresses_postal_code_format_check
             CHECK (postal_code ~ '^[0-9]{5}$')
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE addresses
             ADD CONSTRAINT addresses_country_check
             CHECK (country = 'Mexico')
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             CREATE UNIQUE INDEX addresses_one_default_per_user
             ON addresses (user_id)
             WHERE is_default = true
         SQL);
+        }
     }
 
     public function down(): void

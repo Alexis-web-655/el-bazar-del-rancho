@@ -21,7 +21,8 @@ return new class extends Migration
             $table->index(['order_id', 'created_at']);
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE order_status_histories
             ADD CONSTRAINT order_status_histories_previous_status_check
             CHECK (
@@ -29,11 +30,12 @@ return new class extends Migration
                 OR previous_status IN ('pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled')
             )
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             ALTER TABLE order_status_histories
             ADD CONSTRAINT order_status_histories_new_status_check
             CHECK (new_status IN ('pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'))
         SQL);
+        }
     }
 
     public function down(): void

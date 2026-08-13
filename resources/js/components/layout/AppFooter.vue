@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/brand/BrandLogo.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import type { SharedPageProps } from '@/types/marketplace';
+const page = usePage<SharedPageProps>();
 </script>
 
 <template>
@@ -17,8 +19,8 @@ import { Link } from '@inertiajs/vue3';
                     <h2 class="footer__title fs-6 fw-bold mb-3">Explorar</h2>
                     <div class="d-flex flex-column gap-2">
                         <Link href="/productos">Catálogo</Link>
-                        <Link href="/productos?destacados=1">Destacados</Link>
-                        <Link href="/vendedor/productos/crear">Publicar producto</Link>
+                        <Link href="/productos">Productos populares</Link>
+                        <Link v-if="page.props.auth.user?.role === 'seller'" href="/vendedor/productos/crear">Publicar producto</Link>
                     </div>
                 </div>
                 <div class="col-6 col-lg-4">

@@ -2,32 +2,42 @@
 import ProductImage from '@/components/catalog/ProductImage.vue';
 import QuantitySelector from '@/components/catalog/QuantitySelector.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import AddressForm from '@/components/forms/AddressForm.vue';
 import { useCurrency } from '@/composables/useCurrency';
-import { useNotifier } from '@/composables/useNotifier';
-import { products } from '@/data/marketplace';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { CartItem } from '@/types/marketplace';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useNotifier } from '@/composables/useNotifier';
 
-const items = ref<CartItem[]>([
-    { product: products[0], quantity: 1 },
-    { product: products[1], quantity: 2 },
-]);
+const props = defineProps<{
+    items: Required<CartItem>[];
+    addresses: Array<{ id: number; label: string; summary: string; isDefault: boolean }>;
+    states: Array<{ id: number; name: string }>;
+}>();
+
+const items = ref(props.items.map((item) => ({ ...item })));
+const checkout = useForm({ address_id: props.addresses.find((address) => address.isDefault)?.id ?? props.addresses[0]?.id ?? '' });
+const { warning } = useNotifier();
 
 const { formatCurrency } = useCurrency();
-const { success } = useNotifier();
 const subtotal = computed(() => items.value.reduce((total, item) => total + item.product.price * item.quantity, 0));
 const shipping = computed(() => 0);
 const total = computed(() => subtotal.value + shipping.value);
 
 const removeItem = (productId: number): void => {
-    items.value = items.value.filter((item) => item.product.id !== productId);
-    success('Producto eliminado del carrito');
+    const item = items.value.find((current) => current.product.id === productId);
+    if (item) router.delete(`/carrito/articulos/${item.id}`, { preserveScroll: true });
 };
 
 const confirmOrder = (): void => {
-    success('El pedido se confirmará cuando conectemos el backend');
+    if (!checkout.address_id) return warning('Selecciona o registra una dirección de entrega.');
+    checkout.post('/pedidos');
+};
+
+const updateQuantity = (item: Required<CartItem>, quantity: number): void => {
+    item.quantity = quantity;
+    router.patch(`/carrito/articulos/${item.id}`, { quantity }, { preserveScroll: true });
 };
 </script>
 
@@ -62,7 +72,7 @@ const confirmOrder = (): void => {
                                         <span class="cart-item__stock small">{{ item.product.stock }} disponibles</span>
                                     </div>
                                     <div class="col-7 col-md-3">
-                                        <QuantitySelector v-model="item.quantity" :max="item.product.stock" />
+                                        <QuantitySelector :model-value="item.quantity" :max="item.product.stock" @update:model-value="updateQuantity(item, $event)" />
                                         <small class="d-block mt-2">{{ formatCurrency(item.product.price) }} c/u</small>
                                     </div>
                                     <div class="col-5 col-md-2 text-end">
@@ -74,6 +84,7 @@ const confirmOrder = (): void => {
                                 </div>
                             </article>
                         </div>
+                        <AddressForm v-if="!addresses.length" :states="states" />
                     </div>
 
                     <aside class="col-12 col-lg-4">
@@ -85,7 +96,14 @@ const confirmOrder = (): void => {
                                 <span class="fw-bold">Total</span>
                                 <div class="text-end"><strong class="d-block fs-3">{{ formatCurrency(total) }}</strong><small>MXN</small></div>
                             </div>
-                            <button type="button" class="cart__primary w-100 mt-4 px-4 py-3 border-0 fw-bold" @click="confirmOrder">Confirmar pedido</button>
+                            <label for="shipping-address" class="d-block fw-bold mt-4 mb-2">Dirección de entrega</label>
+                            <select id="shipping-address" v-model="checkout.address_id" class="summary__select w-100 p-3">
+                                <option value="" disabled>Selecciona una dirección</option>
+                                <option v-for="address in addresses" :key="address.id" :value="address.id">{{ address.label }} — {{ address.summary }}</option>
+                            </select>
+                            <small v-if="checkout.errors.address_id" class="d-block text-danger mt-2">{{ checkout.errors.address_id }}</small>
+                            <p v-if="!addresses.length" class="summary__note small mt-3 mb-0">Necesitas registrar una dirección antes de confirmar.</p>
+                            <button type="button" class="cart__primary w-100 mt-4 px-4 py-3 border-0 fw-bold" :disabled="checkout.processing || !checkout.address_id" @click="confirmOrder">{{ checkout.processing ? 'Generando...' : 'Confirmar pedido' }}</button>
                             <p class="summary__note small text-center mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>El pago se simulará en este proyecto.</p>
                         </div>
                     </aside>
@@ -116,6 +134,7 @@ const confirmOrder = (): void => {
 .summary { position: sticky; top: 9.5rem; }
 .summary__total { border-top: 1px solid var(--gris-medio); }
 .summary__total strong { color: var(--azul-petroleo-oscuro); }
+.summary__select { color: var(--azul-petroleo); background: var(--blanco); border: 1px solid var(--gris-medio); border-radius: .7rem; }
 
 .cart__primary {
     color: var(--blanco);

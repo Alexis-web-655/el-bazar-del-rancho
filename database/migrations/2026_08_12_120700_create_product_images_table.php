@@ -23,16 +23,18 @@ return new class extends Migration
             $table->index(['product_id', 'is_primary']);
         });
 
-        DB::statement(<<<'SQL'
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
             ALTER TABLE product_images
             ADD CONSTRAINT product_images_position_check
             CHECK (position >= 0)
         SQL);
-        DB::statement(<<<'SQL'
+            DB::statement(<<<'SQL'
             CREATE UNIQUE INDEX product_images_one_primary_per_product
             ON product_images (product_id)
             WHERE is_primary = true
         SQL);
+        }
     }
 
     public function down(): void

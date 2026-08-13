@@ -25,11 +25,13 @@ return new class extends Migration
             $table->index(['is_active', 'position']);
         });
 
-        DB::statement(<<<'SQL'
-            ALTER TABLE categories
-            ADD CONSTRAINT categories_position_check
-            CHECK (position >= 0)
-        SQL);
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement(<<<'SQL'
+                ALTER TABLE categories
+                ADD CONSTRAINT categories_position_check
+                CHECK (position >= 0)
+            SQL);
+        }
     }
 
     public function down(): void

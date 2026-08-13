@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import ProductForm from '@/components/forms/ProductForm.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { Category } from '@/types/marketplace';
 import { Head, Link } from '@inertiajs/vue3';
+
+withDefaults(defineProps<{
+    categories: Category[];
+    sellers?: Array<{ id: number; name: string }>;
+}>(), { sellers: () => [] });
 </script>
 
 <template>
@@ -27,7 +33,7 @@ import { Head, Link } from '@inertiajs/vue3';
                 <div class="row g-4">
                     <div class="col-12 col-xl-8">
                         <div class="product-panel p-4 p-md-5">
-                            <ProductForm />
+                            <ProductForm :categories="categories" :sellers="sellers" />
                         </div>
                     </div>
                     <aside class="col-12 col-xl-4">
