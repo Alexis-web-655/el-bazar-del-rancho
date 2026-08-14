@@ -100,7 +100,7 @@ const submitSearch = (): void => {
                 <div class="d-flex flex-column flex-lg-row gap-lg-1 py-2">
                     <Link href="/" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/') }]" @click="closeMenu">Inicio</Link>
                     <Link href="/productos" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/productos') }]" @click="closeMenu">Productos</Link>
-                    <Link v-if="user?.role === 'seller'" href="/vendedor/productos/crear" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/vendedor') }]" @click="closeMenu">Vender</Link>
+                    <Link v-if="user?.role === 'seller'" href="/vendedor/productos" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/vendedor') }]" @click="closeMenu">Mis productos</Link>
                     <Link v-if="user" href="/pedidos" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/pedidos') }]" @click="closeMenu">Pedidos</Link>
                     <Link v-if="user?.role === 'admin'" href="/administracion/categorias" class="header__link px-3 py-2" @click="closeMenu">Administración</Link>
                     <Link v-if="user?.role === 'buyer'" href="/perfil" :class="['header__link px-3 py-2', { 'header__link--active': isActive('/perfil') }]" @click="closeMenu">Mi perfil</Link>

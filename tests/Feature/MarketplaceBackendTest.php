@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Enums\ProductStatus;
 use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\User;
+use App\Services\GoogleDriveService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +24,12 @@ class MarketplaceBackendTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+
+        $googleDrive = \Mockery::mock(GoogleDriveService::class);
+        $googleDrive->shouldReceive('isConnected')->andReturnTrue();
+        $googleDrive->shouldReceive('uploadProductImages')->andReturnNull();
+        $googleDrive->shouldReceive('replaceProductImages')->andReturnNull();
+        $this->app->instance(GoogleDriveService::class, $googleDrive);
     }
 
     public function test_user_can_log_in_with_valid_credentials(): void
@@ -68,6 +77,112 @@ class MarketplaceBackendTest extends TestCase
         $product = Product::query()->where('name', 'Audífonos inalámbricos')->firstOrFail();
         $response->assertRedirect(route('seller.products.edit', $product));
         $this->assertSame($seller->id, $product->seller_id);
+    }
+
+    public function test_seller_can_correct_pause_and_mark_own_product_as_sold_out_without_creating_another(): void
+    {
+        $seller = User::query()->where('email', 'vendedor@bazar.test')->firstOrFail();
+        $product = Product::query()->where('seller_id', $seller->id)->firstOrFail();
+        $originalId = $product->id;
+        $originalSlug = $product->slug;
+        $productCount = Product::withTrashed()->count();
+
+        $this->actingAs($seller)->put(route('seller.products.update', $product), [
+            'name' => 'Nombre corregido por el vendedor',
+            'category_id' => $product->category_id,
+            'description' => 'Descripción corregida sin crear una publicación duplicada.',
+            'price' => 875.50,
+            'stock' => 0,
+            'status' => 'inactive',
+        ])->assertRedirect();
+
+        $product->refresh();
+
+        $this->assertSame($originalId, $product->id);
+        $this->assertSame($originalSlug, $product->slug);
+        $this->assertSame('Nombre corregido por el vendedor', $product->name);
+        $this->assertSame(0, $product->stock);
+        $this->assertSame(ProductStatus::Inactive, $product->status);
+        $this->assertSame($productCount, Product::withTrashed()->count());
+    }
+
+    public function test_seller_cannot_modify_another_sellers_product(): void
+    {
+        $owner = User::query()->where('email', 'vendedor@bazar.test')->firstOrFail();
+        $otherSeller = User::factory()->create(['role_id' => $owner->role_id]);
+        $product = Product::query()->where('seller_id', $owner->id)->firstOrFail();
+
+        $this->actingAs($otherSeller)->put(route('seller.products.update', $product), [
+            'name' => 'Intento no autorizado',
+            'category_id' => $product->category_id,
+            'description' => $product->description,
+            'price' => $product->price,
+            'stock' => 0,
+            'status' => 'inactive',
+        ])->assertForbidden();
+
+        $this->assertNotSame('Intento no autorizado', $product->fresh()->name);
+    }
+
+    public function test_demo_products_keep_only_drive_references_in_postgresql(): void
+    {
+        $this->assertSame(4, ProductImage::query()->count());
+        $this->assertDatabaseHas('product_images', [
+            'product_id' => Product::query()->where('slug', 'camisa-artesanal')->value('id'),
+            'drive_file_id' => '1OMucMFtrk5KLZipyWTLKSCZ3vfA8dCCt',
+            'is_primary' => true,
+        ]);
+    }
+
+    public function test_product_image_is_served_with_a_safe_content_type(): void
+    {
+        $image = ProductImage::query()->firstOrFail();
+        $googleDrive = \Mockery::mock(GoogleDriveService::class);
+        $googleDrive->shouldReceive('download')->once()->with($image->drive_file_id)->andReturn([
+            'content' => 'fake-jpeg-content',
+            'mimeType' => 'image/jpeg',
+        ]);
+        $this->app->instance(GoogleDriveService::class, $googleDrive);
+
+        $this->get(route('product-images.show', $image))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_unavailable_drive_image_returns_a_visual_fallback(): void
+    {
+        $image = ProductImage::query()->firstOrFail();
+        $googleDrive = \Mockery::mock(GoogleDriveService::class);
+        $googleDrive->shouldReceive('download')->once()->andThrow(new \RuntimeException('Drive unavailable'));
+        $this->app->instance(GoogleDriveService::class, $googleDrive);
+
+        $this->get(route('product-images.show', $image))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml; charset=UTF-8')
+            ->assertHeader('X-Product-Image-Fallback', 'true')
+            ->assertSee('Imagen temporalmente no disponible', false);
+    }
+
+    public function test_replacing_images_changes_references_without_position_conflicts(): void
+    {
+        $product = Product::query()->where('slug', 'laptop-lenovo-ideapad')->with('category')->firstOrFail();
+        $previousFileId = $product->images()->firstOrFail()->drive_file_id;
+        $googleDrive = \Mockery::mock(GoogleDriveService::class)->makePartial()->shouldAllowMockingProtectedMethods();
+        $googleDrive->shouldReceive('uploadFiles')->once()->andReturn([
+            ['drive_file_id' => 'new-drive-file-id', 'position' => 0],
+        ]);
+        $googleDrive->shouldReceive('deleteDriveFiles')->once()->with([$previousFileId]);
+
+        $googleDrive->replaceProductImages($product, [UploadedFile::fake()->image('replacement.jpg')]);
+
+        $this->assertDatabaseMissing('product_images', ['drive_file_id' => $previousFileId]);
+        $this->assertDatabaseHas('product_images', [
+            'product_id' => $product->id,
+            'drive_file_id' => 'new-drive-file-id',
+            'position' => 0,
+            'is_primary' => true,
+        ]);
     }
 
     public function test_seller_publication_rate_has_a_short_and_clear_limit(): void

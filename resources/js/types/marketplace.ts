@@ -26,6 +26,7 @@ export interface Product {
     sellerId?: number;
     location: string;
     imageUrl: string | null;
+    imageUrls?: string[];
     viewsCount: number;
     salesCount: number;
     popular: boolean;

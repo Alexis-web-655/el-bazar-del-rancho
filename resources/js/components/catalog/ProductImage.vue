@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { ref, watch } from 'vue';
+
+const props = withDefaults(defineProps<{
     src?: string | null;
     alt: string;
     icon?: string;
@@ -7,11 +9,14 @@ withDefaults(defineProps<{
     src: null,
     icon: 'bi-box-seam',
 });
+
+const failed = ref(false);
+watch(() => props.src, () => { failed.value = false; });
 </script>
 
 <template>
     <div class="product-image d-flex align-items-center justify-content-center w-100 h-100">
-        <img v-if="src" :src="src" :alt="alt" class="w-100 h-100">
+        <img v-if="src && !failed" :src="src" :alt="alt" class="w-100 h-100" @error="failed = true">
         <div v-else class="product-image__fallback d-flex flex-column align-items-center gap-2 text-center px-3">
             <i :class="['bi', icon]" aria-hidden="true"></i>
             <span class="small fw-semibold">Imagen próximamente</span>

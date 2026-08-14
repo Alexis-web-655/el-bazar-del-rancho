@@ -20,7 +20,7 @@ const page = usePage<SharedPageProps>();
                     <div class="d-flex flex-column gap-2">
                         <Link href="/productos">Catálogo</Link>
                         <Link href="/productos">Productos populares</Link>
-                        <Link v-if="page.props.auth.user?.role === 'seller'" href="/vendedor/productos/crear">Publicar producto</Link>
+                        <Link v-if="page.props.auth.user?.role === 'seller'" href="/vendedor/productos">Administrar mis productos</Link>
                     </div>
                 </div>
                 <div class="col-6 col-lg-4">

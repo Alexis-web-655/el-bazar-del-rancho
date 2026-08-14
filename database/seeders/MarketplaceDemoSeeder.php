@@ -159,6 +159,40 @@ class MarketplaceDemoSeeder extends Seeder
 
             $productIds = DB::table('products')->pluck('id', 'slug');
 
+            $productImages = [
+                'laptop-lenovo-ideapad' => [
+                    'drive_file_id' => '1-HHOd_Bw6TvQnNUCE1xg86ESsI53lg98',
+                    'alt_text' => 'Laptop Lenovo IdeaPad',
+                ],
+                'mouse-logitech-m185' => [
+                    'drive_file_id' => '1HPa6-STYdDwsVYnJRLdTphAw6bkob7JO',
+                    'alt_text' => 'Mouse Logitech M185',
+                ],
+                'ventilador-de-mesa' => [
+                    'drive_file_id' => '1RreToEq9HdgNSw8mF6SVz6s0ZNqr0CAA',
+                    'alt_text' => 'Ventilador de mesa',
+                ],
+                'camisa-artesanal' => [
+                    'drive_file_id' => '1OMucMFtrk5KLZipyWTLKSCZ3vfA8dCCt',
+                    'alt_text' => 'Camisa artesanal',
+                ],
+            ];
+
+            foreach ($productImages as $productSlug => $image) {
+                DB::table('product_images')->updateOrInsert(
+                    ['drive_file_id' => $image['drive_file_id']],
+                    [
+                        'product_id' => $productIds[$productSlug],
+                        'url' => route('product-images.show', $image['drive_file_id']),
+                        'alt_text' => $image['alt_text'],
+                        'position' => 0,
+                        'is_primary' => true,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ],
+                );
+            }
+
             DB::table('carts')->updateOrInsert(
                 ['user_id' => $buyerId],
                 [

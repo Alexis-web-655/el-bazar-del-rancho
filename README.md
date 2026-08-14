@@ -1,58 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# El Bazar del Rancho
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Marketplace académico para publicar, consultar y comprar productos dentro de México. Está desarrollado con Laravel, Inertia, Vue 3, TypeScript, Bootstrap y PostgreSQL. Las imágenes de los productos se almacenan en Google Drive mediante una cuenta institucional.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 o superior
+- Composer
+- Node.js y npm
+- PostgreSQL
+- Cuenta institucional de Google con acceso a Drive
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalación local
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configura PostgreSQL y Google Drive en `.env`, y después ejecuta:
 
-## Contributing
+```bash
+php artisan migrate:fresh --seed
+composer run dev
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+La aplicación estará disponible normalmente en `http://localhost:8000`.
 
-## Code of Conduct
+## Usuarios de demostración
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Administrador | `admin@bazar.test` | `Password123!` |
+| Vendedor | `vendedor@bazar.test` | `Password123!` |
+| Comprador | `comprador@bazar.test` | `Password123!` |
 
-## Security Vulnerabilities
+Estas credenciales son exclusivamente datos locales de prueba.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Configuración de PostgreSQL
 
-## License
+Ejemplo de variables locales:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```dotenv
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=el_bazar_del_rancho
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+Las migraciones construyen la estructura y los seeders agregan roles, estados, categorías, usuarios, productos, referencias de imágenes y un pedido de demostración. El archivo `database/sql/demo_queries.sql` contiene consultas representativas para PostgreSQL.
+
+## Integración con Google Drive
+
+1. Crea un proyecto en Google Cloud con la cuenta institucional.
+2. Habilita Google Drive API.
+3. Crea un cliente OAuth de tipo **Aplicación web**.
+4. Registra el origen `http://localhost:8000`.
+5. Registra el retorno `http://localhost:8000/google-drive/callback`.
+6. Completa las siguientes variables:
+
+```dotenv
+GOOGLE_DRIVE_CLIENT_ID=
+GOOGLE_DRIVE_CLIENT_SECRET=
+GOOGLE_DRIVE_REDIRECT_URI=http://localhost:8000/google-drive/callback
+GOOGLE_DRIVE_ROOT_FOLDER="El Bazar del Rancho"
+```
+
+7. Inicia sesión como administrador y abre `/administracion/google-drive` para autorizar la cuenta institucional.
+
+La aplicación solicita el alcance `drive.file`, por lo que administra solamente los archivos creados mediante esta integración. El token se guarda cifrado en `storage/app/private/google-drive/token.json`, ruta excluida de Git.
+
+Drive se organiza así:
+
+```text
+El Bazar del Rancho/
+├── computacion/
+├── hogar/
+└── ropa/
+```
+
+PostgreSQL no almacena el contenido binario. La tabla `product_images` conserva el identificador de Drive, la ruta interna, el texto alternativo, la posición y la indicación de imagen principal. Laravel descarga el archivo y lo entrega con un tipo MIME controlado. Si Drive no está disponible, responde con una imagen de respaldo para evitar una interfaz rota.
+
+Al reemplazar imágenes, primero se cargan los archivos nuevos. Las referencias se cambian dentro de una transacción y los archivos anteriores se eliminan después; si falla el registro, las imágenes nuevas se limpian y las referencias anteriores se conservan.
+
+## Validaciones de imágenes
+
+- Entre 1 y 5 imágenes al crear un producto.
+- JPG, JPEG, PNG o WEBP.
+- Máximo 5 MB por archivo.
+- Validación manual en Vue y validación definitiva mediante Form Request en Laravel.
+- En edición, seleccionar nuevos archivos reemplaza el conjunto completo.
+
+## Pruebas
+
+```bash
+php artisan test
+npm run build
+```
+
+Las pruebas verifican autenticación, permisos, límites de solicitudes, publicaciones, pedidos y el comportamiento normal y alternativo de las imágenes de Drive.
+
+## Seguridad
+
+- Contraseñas con hash.
+- Autorización mediante Policies y middleware por rol.
+- Protección CSRF y validación frontend/backend.
+- Rate limiting en autenticación y operaciones sensibles.
+- Soft deletes para productos y categorías.
+- Estado OAuth verificado contra la sesión.
+- Credenciales y token de Google excluidos del repositorio.
+
+## Control de versiones
+
+No deben incluirse `.env`, el token OAuth, secretos de Google, dependencias ni archivos generados. El repositorio debe conservar commits pequeños relacionados con avances reales del proyecto.

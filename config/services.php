@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'google_drive' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_DRIVE_REDIRECT_URI', 'http://localhost:8000/google-drive/callback'),
+        'root_folder' => env('GOOGLE_DRIVE_ROOT_FOLDER', 'El Bazar del Rancho'),
+    ],
+
 ];

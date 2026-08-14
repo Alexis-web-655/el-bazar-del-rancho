@@ -8,12 +8,13 @@ const items = [
     { href: '/administracion/categorias', icon: 'bi-tags', title: 'Categorías', description: 'Organiza el catálogo' },
     { href: '/administracion/usuarios', icon: 'bi-people', title: 'Usuarios', description: 'Consulta y modera cuentas' },
     { href: '/pedidos', icon: 'bi-receipt', title: 'Pedidos', description: 'Supervisa las operaciones' },
+    { href: '/administracion/google-drive', icon: 'bi-cloud-arrow-up', title: 'Google Drive', description: 'Gestiona las imágenes' },
 ];
 </script>
 
 <template>
     <nav class="admin-nav row g-3" aria-label="Módulos de administración">
-        <div v-for="item in items" :key="item.href" class="col-12 col-md-4">
+        <div v-for="item in items" :key="item.href" class="col-12 col-md-6 col-xl-3">
             <Link :href="item.href" :class="['admin-nav__item d-flex align-items-center gap-3 p-3 h-100', { active: path.startsWith(item.href) }]">
                 <span class="admin-nav__icon d-inline-flex align-items-center justify-content-center"><i :class="['bi', item.icon]"></i></span>
                 <span><strong class="d-block">{{ item.title }}</strong><small>{{ item.description }}</small></span>

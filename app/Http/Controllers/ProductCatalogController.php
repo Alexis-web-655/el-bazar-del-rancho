@@ -53,7 +53,7 @@ class ProductCatalogController extends Controller
         $product->increment('views_count');
         $product->refresh();
 
-        $product->load(['category', 'seller.sellerProfile', 'seller.addresses.state', 'primaryImage']);
+        $product->load(['category', 'seller.sellerProfile', 'seller.addresses.state', 'primaryImage', 'images']);
 
         return Inertia::render('Products/Show', [
             'product' => ProductResource::make($product)->resolve(),

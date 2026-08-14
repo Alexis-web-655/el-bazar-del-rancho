@@ -6,11 +6,14 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { Product } from '@/types/marketplace';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import type { SharedPageProps } from '@/types/marketplace';
+import { computed, ref } from 'vue';
 
 const props = defineProps<{ product: Product }>();
 const form = useForm({ quantity: 1 });
 const { formatCurrency } = useCurrency();
 const page = usePage<SharedPageProps>();
+const activeImage = ref(props.product.imageUrl);
+const galleryImages = computed(() => props.product.imageUrls?.length ? props.product.imageUrls : (props.product.imageUrl ? [props.product.imageUrl] : []));
 
 const addToCart = (): void => {
     form.post(`/carrito/productos/${props.product.slug}`, { preserveScroll: true });
@@ -30,7 +33,12 @@ const addToCart = (): void => {
             <div class="row g-4 g-xl-5">
                 <div class="col-12 col-lg-6">
                     <div class="product-detail__image">
-                        <ProductImage :src="product.imageUrl" :alt="product.name" />
+                        <ProductImage :src="activeImage" :alt="product.name" />
+                    </div>
+                    <div v-if="galleryImages.length > 1" class="d-flex flex-wrap gap-2 mt-3" aria-label="Galería del producto">
+                        <button v-for="(image, index) in galleryImages" :key="image" type="button" :class="['product-detail__thumbnail p-0', { active: image === activeImage }]" :aria-label="`Mostrar imagen ${index + 1}`" @click="activeImage = image">
+                            <ProductImage :src="image" :alt="`${product.name}, imagen ${index + 1}`" />
+                        </button>
                     </div>
                 </div>
 
@@ -88,6 +96,17 @@ const addToCart = (): void => {
     border: 1px solid var(--gris-medio);
     border-radius: 1.4rem;
 }
+
+.product-detail__thumbnail {
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    background: var(--blanco);
+    border: 2px solid var(--gris-medio);
+    border-radius: .75rem;
+}
+
+.product-detail__thumbnail.active { border-color: var(--turquesa-oscuro); }
 
 .product-detail__category {
     color: var(--turquesa-oscuro);

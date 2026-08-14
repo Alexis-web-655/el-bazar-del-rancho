@@ -12,6 +12,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -55,8 +56,12 @@ class ProductController extends Controller implements HasMiddleware
         return Inertia::render('Seller/Products/Create', $this->formOptions());
     }
 
-    public function store(StoreProductRequest $request): RedirectResponse
+    public function store(StoreProductRequest $request, GoogleDriveService $googleDrive): RedirectResponse
     {
+        if (! $googleDrive->isConnected()) {
+            return back()->withInput()->with('error', 'Google Drive no está conectado. Solicita al administrador que autorice la cuenta institucional.');
+        }
+
         $data = $request->validated();
         unset($data['images']);
         $sellerId = $this->sellerId($data['seller_id'] ?? null);
@@ -68,13 +73,23 @@ class ProductController extends Controller implements HasMiddleware
             'published_at' => $data['status'] === ProductStatus::Published->value ? now() : null,
         ]);
 
+        try {
+            $product->load('category');
+            $googleDrive->uploadProductImages($product, $request->file('images', []));
+        } catch (\Throwable $exception) {
+            report($exception);
+            $product->forceDelete();
+
+            return back()->withInput()->with('error', 'No fue posible cargar las imágenes en Google Drive. Intenta nuevamente.');
+        }
+
         return to_route('seller.products.edit', $product)->with('success', 'Producto creado correctamente.');
     }
 
     public function edit(Product $product): Response
     {
         Gate::authorize('update', $product);
-        $product->load(['category', 'seller.sellerProfile', 'seller.addresses.state', 'primaryImage']);
+        $product->load(['category', 'seller.sellerProfile', 'seller.addresses.state', 'primaryImage', 'images']);
 
         return Inertia::render('Seller/Products/Edit', [
             ...$this->formOptions(),
@@ -82,7 +97,7 @@ class ProductController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function update(UpdateProductRequest $request, Product $product): RedirectResponse
+    public function update(UpdateProductRequest $request, Product $product, GoogleDriveService $googleDrive): RedirectResponse
     {
         $data = $request->validated();
         unset($data['images']);
@@ -95,6 +110,21 @@ class ProductController extends Controller implements HasMiddleware
                 ? ($wasPublished ? $product->published_at : now())
                 : null,
         ]);
+
+        if ($request->hasFile('images')) {
+            if (! $googleDrive->isConnected()) {
+                return back()->with('error', 'Los datos se actualizaron, pero Google Drive no está conectado para reemplazar las imágenes.');
+            }
+
+            try {
+                $product->load('category');
+                $googleDrive->replaceProductImages($product, $request->file('images', []));
+            } catch (\Throwable $exception) {
+                report($exception);
+
+                return back()->with('error', 'Los datos se actualizaron, pero no fue posible reemplazar las imágenes en Google Drive.');
+            }
+        }
 
         return back()->with('success', 'Producto actualizado correctamente.');
     }
