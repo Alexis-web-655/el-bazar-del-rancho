@@ -28,7 +28,6 @@ const submit = (): void => {
                 <small v-if="localErrors.email || form.errors.email" class="d-block text-danger mt-2">{{ localErrors.email || form.errors.email }}</small>
             </BaseField>
 
-            <small v-if="localErrors.password" class="d-block text-danger">{{ localErrors.password }}</small>
 
             <BaseField id="password" label="Contraseña" required>
                 <div class="password-field position-relative">
@@ -37,6 +36,9 @@ const submit = (): void => {
                         <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
                     </button>
                 </div>
+
+                <small v-if="localErrors.password" class="d-block text-danger">{{ localErrors.password }}</small>
+
             </BaseField>
 
             <div class="d-flex justify-content-between align-items-center gap-3">
